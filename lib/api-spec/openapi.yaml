@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Infrastructure Inventory Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: assets
+    description: Asset management
+  - name: config
+    description: Dropdown configuration
+  - name: dashboard
+    description: Dashboard statistics
+  - name: settings
+    description: Application settings
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,471 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "200":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/users:
+    get:
+      operationId: getUsers
+      tags: [auth]
+      summary: Get all users (admin only)
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /auth/users/{id}:
+    put:
+      operationId: updateUser
+      tags: [auth]
+      summary: Update user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [auth]
+      summary: Delete user (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /assets:
+    get:
+      operationId: getAssets
+      tags: [assets]
+      summary: Get all assets
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: location_id
+          in: query
+          schema:
+            type: integer
+        - name: department_id
+          in: query
+          schema:
+            type: integer
+        - name: server_status_id
+          in: query
+          schema:
+            type: integer
+        - name: asset_type_id
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetListResponse"
+    post:
+      operationId: createAsset
+      tags: [assets]
+      summary: Create asset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssetRequest"
+      responses:
+        "201":
+          description: Asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+
+  /assets/import:
+    post:
+      operationId: importAssets
+      tags: [assets]
+      summary: Bulk import assets via CSV
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+
+  /assets/{id}:
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: Get asset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+    put:
+      operationId: updateAsset
+      tags: [assets]
+      summary: Update asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssetRequest"
+      responses:
+        "200":
+          description: Asset updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+    delete:
+      operationId: deleteAsset
+      tags: [assets]
+      summary: Delete asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Asset deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /config/{table}:
+    get:
+      operationId: getConfigItems
+      tags: [config]
+      summary: Get dropdown config items
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of config items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConfigItem"
+    post:
+      operationId: createConfigItem
+      tags: [config]
+      summary: Create config item
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConfigItemRequest"
+      responses:
+        "201":
+          description: Config item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigItem"
+
+  /config/{table}/{id}:
+    put:
+      operationId: updateConfigItem
+      tags: [config]
+      summary: Update config item
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConfigItemRequest"
+      responses:
+        "200":
+          description: Config item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigItem"
+    delete:
+      operationId: deleteConfigItem
+      tags: [config]
+      summary: Delete config item
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Config item deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /settings/branding:
+    get:
+      operationId: getBranding
+      tags: [settings]
+      summary: Get branding settings
+      responses:
+        "200":
+          description: Branding settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrandingSettings"
+    put:
+      operationId: updateBranding
+      tags: [settings]
+      summary: Update branding settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandingSettings"
+      responses:
+        "200":
+          description: Branding updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrandingSettings"
+
+  /settings/visibility:
+    get:
+      operationId: getVisibilitySettings
+      tags: [settings]
+      summary: Get page visibility settings
+      responses:
+        "200":
+          description: Visibility settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisibilitySettings"
+    put:
+      operationId: updateVisibilitySettings
+      tags: [settings]
+      summary: Update page visibility settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisibilitySettings"
+      responses:
+        "200":
+          description: Visibility updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisibilitySettings"
+
+  /settings/db-check:
+    get:
+      operationId: checkDbConnectivity
+      tags: [settings]
+      summary: Check database connectivity
+      responses:
+        "200":
+          description: DB connectivity status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DbConnectivityStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +507,438 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, read_only, read_write]
+      required:
+        - email
+        - password
+        - name
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, read_only, read_write]
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - name
+        - role
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum: [admin, read_only, read_write]
+        email:
+          type: string
+
+    ConfigItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+
+    CreateConfigItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        parent_id:
+          type: integer
+          nullable: true
+      required:
+        - name
+
+    Asset:
+      type: object
+      properties:
+        id:
+          type: integer
+        vm_name:
+          type: string
+        os_hostname:
+          type: string
+        ip_address:
+          type: string
+        asset_type_id:
+          type: integer
+          nullable: true
+        asset_type_name:
+          type: string
+          nullable: true
+        os_type_id:
+          type: integer
+          nullable: true
+        os_type_name:
+          type: string
+          nullable: true
+        os_version_id:
+          type: integer
+          nullable: true
+        os_version_name:
+          type: string
+          nullable: true
+        assigned_user:
+          type: string
+          nullable: true
+        department_id:
+          type: integer
+          nullable: true
+        department_name:
+          type: string
+          nullable: true
+        business_purpose:
+          type: string
+          nullable: true
+        server_status_id:
+          type: integer
+          nullable: true
+        server_status_name:
+          type: string
+          nullable: true
+        me_installed_status:
+          type: boolean
+          nullable: true
+        tenable_installed_status:
+          type: boolean
+          nullable: true
+        patching_schedule_id:
+          type: integer
+          nullable: true
+        patching_schedule_name:
+          type: string
+          nullable: true
+        patching_type_id:
+          type: integer
+          nullable: true
+        patching_type_name:
+          type: string
+          nullable: true
+        location_id:
+          type: integer
+          nullable: true
+        location_name:
+          type: string
+          nullable: true
+        additional_remarks:
+          type: string
+          nullable: true
+        serial_no:
+          type: string
+          nullable: true
+        idrac_enabled:
+          type: boolean
+          nullable: true
+        idrac_ip:
+          type: string
+          nullable: true
+        eol_status:
+          type: string
+          nullable: true
+          enum: [InSupport, EOL, Decom]
+        server_patch_type:
+          type: string
+          nullable: true
+          enum: [Critical, Non-Critical, Test]
+        asset_username:
+          type: string
+          nullable: true
+        asset_password:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - vm_name
+        - os_hostname
+        - ip_address
+
+    CreateAssetRequest:
+      type: object
+      properties:
+        vm_name:
+          type: string
+        os_hostname:
+          type: string
+        ip_address:
+          type: string
+        asset_type_id:
+          type: integer
+          nullable: true
+        os_type_id:
+          type: integer
+          nullable: true
+        os_version_id:
+          type: integer
+          nullable: true
+        assigned_user:
+          type: string
+          nullable: true
+        department_id:
+          type: integer
+          nullable: true
+        business_purpose:
+          type: string
+          nullable: true
+        server_status_id:
+          type: integer
+          nullable: true
+        me_installed_status:
+          type: boolean
+          nullable: true
+        tenable_installed_status:
+          type: boolean
+          nullable: true
+        patching_schedule_id:
+          type: integer
+          nullable: true
+        patching_type_id:
+          type: integer
+          nullable: true
+        location_id:
+          type: integer
+          nullable: true
+        additional_remarks:
+          type: string
+          nullable: true
+        serial_no:
+          type: string
+          nullable: true
+        idrac_enabled:
+          type: boolean
+          nullable: true
+        idrac_ip:
+          type: string
+          nullable: true
+        eol_status:
+          type: string
+          nullable: true
+          enum: [InSupport, EOL, Decom]
+        server_patch_type:
+          type: string
+          nullable: true
+          enum: [Critical, Non-Critical, Test]
+        asset_username:
+          type: string
+          nullable: true
+        asset_password:
+          type: string
+          nullable: true
+      required:
+        - vm_name
+        - os_hostname
+        - ip_address
+
+    AssetListResponse:
+      type: object
+      properties:
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Asset"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+        - assets
+        - total
+        - page
+        - limit
+        - total_pages
+
+    ImportResult:
+      type: object
+      properties:
+        imported:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+        total:
+          type: integer
+      required:
+        - imported
+        - errors
+        - total
+
+    DashboardSummary:
+      type: object
+      properties:
+        total_assets:
+          type: integer
+        vm_count:
+          type: integer
+        physical_server_count:
+          type: integer
+        me_installed_count:
+          type: integer
+        tenable_installed_count:
+          type: integer
+        auto_patch_count:
+          type: integer
+        manual_patch_count:
+          type: integer
+        alive_servers:
+          type: integer
+        powered_off_servers:
+          type: integer
+        not_alive_servers:
+          type: integer
+        location_distribution:
+          type: array
+          items:
+            type: object
+            properties:
+              location:
+                type: string
+              count:
+                type: integer
+            required:
+              - location
+              - count
+      required:
+        - total_assets
+        - vm_count
+        - physical_server_count
+        - me_installed_count
+        - tenable_installed_count
+        - auto_patch_count
+        - manual_patch_count
+        - alive_servers
+        - powered_off_servers
+        - not_alive_servers
+        - location_distribution
+
+    BrandingSettings:
+      type: object
+      properties:
+        app_name:
+          type: string
+        logo_url:
+          type: string
+          nullable: true
+      required:
+        - app_name
+
+    VisibilitySettings:
+      type: object
+      properties:
+        show_dashboard:
+          type: boolean
+        show_add_asset:
+          type: boolean
+        show_view_assets:
+          type: boolean
+        show_inventory_config:
+          type: boolean
+        show_settings:
+          type: boolean
+        show_password:
+          type: boolean
+      required:
+        - show_dashboard
+        - show_add_asset
+        - show_view_assets
+        - show_inventory_config
+        - show_settings
+        - show_password
+
+    DbConnectivityStatus:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        message:
+          type: string
+        database_url_set:
+          type: boolean
+        latency_ms:
+          type: integer
+          nullable: true
+      required:
+        - connected
+        - message
+        - database_url_set

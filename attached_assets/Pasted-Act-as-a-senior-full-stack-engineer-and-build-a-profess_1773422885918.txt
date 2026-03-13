@@ -1,0 +1,284 @@
+Act as a senior full-stack engineer and build a professional Infrastructure Inventory Management Web Application for system administrators to manually manage server and VM assets.
+This tool will be used internally by infrastructure teams to maintain server inventory, patching status, installed agents, and asset ownership.
+All asset data must be manually updated from the UI pages. No automated scanning or external integrations are required.
+
+TECH STACK
+
+Frontend:
+React + TailwindCSS
+
+Backend:
+Node.js + Express REST API
+
+Database:
+PostgreSQL
+
+Charts:
+Recharts or Chart.js
+
+APPLICATION MODULES
+
+DASHBOARD (MAIN PAGE)
+
+Create a modern infrastructure dashboard showing key asset statistics.
+
+Dashboard widgets must display:
+• Total Asset Count (VM + Physical Servers)
+• Manage Engine Installed Count
+• Tenable Installed Count
+• Auto Patching Servers Count
+• Manual Patching Servers Count
+• Alive Servers Count
+• Powered Off Servers Count
+• Not Alive Servers Count
+• Location-wise Server Distribution
+
+Charts required:
+Pie Chart
+VM vs Physical Servers
+Pie Chart
+Auto vs Manual Patching
+Bar Chart
+Location-wise server count
+Status Chart
+Alive / Powered Off / Not Alive
+
+Dashboard should automatically refresh when inventory changes.
+
+ASSET INVENTORY PAGE
+Create a single page asset entry and management interface.
+All asset information must be manually entered or edited by administrators.
+
+Fields:
+VM Name
+OS Hostname
+IP Address
+Asset Type (Dropdown)
+OS Type (Dropdown)
+OS Version (Dropdown)
+Assigned User
+Department (Dropdown)
+Business Purpose
+Server Status (Dropdown)
+Manage Engine Installed Status (Toggle)
+Tenable Installed Status (Toggle)
+Patching Schedule (Dropdown)
+Patching Type (Dropdown)
+Location (Dropdown)
+Additional Remarks
+
+Buttons:
+Add Asset
+Update Asset
+Delete Asset
+Clear Form
+
+INVENTORY TABLE VIEW
+
+Display all assets in a table below the form.
+
+Columns:
+VM Name
+Hostname
+IP Address
+Asset Type
+OS Type
+OS Version
+Assigned User
+Department
+Server Status
+ME Installed
+Tenable Installed
+Patching Type
+Location
+
+Table features:
+Search by hostname / IP / user
+
+Filter by:
+Location
+Department
+Server Status
+Asset Type
+Pagination
+Edit button
+Delete button
+
+DROPDOWN MANAGEMENT PAGE
+
+Create a dedicated Inventory Configuration Page where administrators can manage dropdown values used in the system.
+
+This page allows adding, editing, and deleting dropdown values.
+
+Dropdown lists to manage:
+
+Asset Type
+Examples:
+VM
+Physical Server
+
+OS Type
+Examples:
+Linux
+Windows
+ESXi
+
+Department
+Examples:
+IT
+DevOps
+Security
+Application Team
+
+Server Status
+Examples:
+Alive
+Powered Off
+Not Alive
+
+Patching Schedule
+Examples:
+Weekly
+Monthly
+
+Patching Type
+Examples:
+Auto
+Manual
+
+Location
+Examples:
+DC1
+DC2
+Azure
+AWS
+Branch Office
+
+Admin should be able to:
+Add new values
+Edit existing values
+Delete values
+
+These dropdown values must populate automatically in the asset entry form.
+
+DATABASE DESIGN
+
+PostgreSQL database name:
+infrastructure_inventory
+
+Main Table:
+assets
+
+Columns:
+id (Primary Key)
+vm_name
+os_hostname
+ip_address
+asset_type_id
+os_type_id
+os_version
+assigned_user
+department_id
+business_purpose
+server_status_id
+me_installed_status
+tenable_installed_status
+patching_schedule_id
+patching_type_id
+location_id
+additional_remarks
+created_at
+updated_at
+
+DROPDOWN TABLES
+
+Create separate lookup tables:
+asset_types
+os_types
+departments
+server_status
+patching_schedule
+patching_type
+locations
+
+Each table contains:
+id
+name
+created_at
+
+These tables will populate dropdown fields in the UI.
+
+API ENDPOINTS
+
+Asset APIs
+GET /api/assets
+POST /api/assets
+PUT /api/assets/{id}
+DELETE /api/assets/{id}
+
+Dropdown APIs
+GET /api/config/{table}
+POST /api/config/{table}
+PUT /api/config/{table}/{id}
+DELETE /api/config/{table}/{id}
+
+Dashboard API
+GET /api/dashboard/summary
+
+Return:
+total_assets
+vm_count
+physical_server_count
+me_installed_count
+tenable_installed_count
+auto_patch_count
+manual_patch_count
+alive_servers
+powered_off_servers
+not_alive_servers
+location_distribution
+USER INTERFACE
+
+Left sidebar navigation:
+Dashboard
+Asset Inventory
+Inventory Configuration
+
+UI requirements:
+Modern enterprise dashboard
+Responsive layout
+Clean tables
+Fast search
+Clear forms
+
+Color status indicators:
+Green = Alive
+Orange = Powered Off
+Red = Not Alive
+
+Goal:
+
+Build a lightweight infrastructure inventory system where administrators manually maintain server assets and manage dropdown configuration values from a dedicated page.
+The application should be simple, clean, and suitable for enterprise infrastructure teams.
+Add some Asset details like Host details, Serial No., IDRAC (Yes/No), EOL Status (InSupport/EOL/Decom)
+add asset inventory all options to Inventory Configuration page
+Add bulk import via CSV file upload to add multiple assets at once, If IDRAC is yes need to display a text box to get ip address of it.
+page tab's need to be horizontal way on home page
+Create a login page for authentication and assign user permissions like read only and read & write.
+Add a drop down for OS Version interlinked with OS Type Linux means all Linux flavor's and windows means all list of windows server & client OS, add it to Inventory Configuration also
+
+User Registration: Self-signup without approval
+Read-only scope: No add/edit/delete
+Email verification: No, direct user access
+Enable Cloud for this project.
+
+set the Default: admin@infra.local / admin123 and add a sample 4 assets for demo.
+On Asset Inventory page add username & password to the inventory list.
+
+Migrate all data to Lovable Cloud database for persistent storage
+
+add a Toggle button to enable the visibility of password entered for the Asset inventory tab on listed assets. add one more dropdown on add new asset after Server Status "Server Patch Type" options are "Critical/Non-Critical/Test". details for create a Custom page to update the logo of company and changing the software name on top left side, move the username, permission and logout options to drop down. Provide a new page to add new asset field with multiple options like textbox/dropdown/Toggle incase required only for admin user in future .
+
+Separate the Asset inventory into two pages as adding of Assest to one page and display of Assest to another page 
+
+Create a page to verify the local database connectivity and change connectivity to the webapp, create a another page which control the visibility of password present on the asset inventory page and on same page we need to contol of pages visibility to the other user by toggle button which need to control by admin user only.

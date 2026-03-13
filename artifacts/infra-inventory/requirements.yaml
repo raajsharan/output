@@ -1,0 +1,21 @@
+packages:
+  "recharts": "Dashboard analytics charts and data visualization"
+  "framer-motion": "Page transitions and micro-interactions"
+  "date-fns": "Date formatting"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes without style conflicts"
+  "react-hook-form": "Form state management"
+  "@hookform/resolvers": "Zod validation resolver for forms"
+
+images:
+  - path: "artifacts/infra-inventory/public/images/login-bg.png"
+    description: "Abstract deep dark blue and black gradient mesh background with subtle glowing cyan and purple tech lines, professional enterprise cybersecurity aesthetic"
+    aspect_ratio: "16:9"
+  - path: "artifacts/infra-inventory/public/images/logo-mark.png"
+    description: "Minimal geometric tech logo mark in vibrant blue and purple on transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - Auth token is expected in standard Authorization Bearer header
+  - Using HTML5 native dialogs for modals to reduce dependency bloat
+  - Forms use native styled HTML selects for maximum compatibility and lightweight DOM

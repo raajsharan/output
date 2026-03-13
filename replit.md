@@ -1,8 +1,8 @@
-# Workspace
+# Infrastructure Inventory Management System
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A full-stack enterprise infrastructure inventory management web application for system administrators to manually manage server and VM assets.
 
 ## Stack
 
@@ -10,87 +10,104 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React + Vite + TailwindCSS (dark enterprise theme)
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
+- **Charts**: Recharts
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
+- **Auth**: JWT (bcryptjs + jsonwebtoken)
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+
+## Default Credentials
+
+- **Admin**: admin@infra.local / admin123
+- **Role**: admin (full access)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server
+│   └── infra-inventory/    # React frontend (dark enterprise UI)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│       └── src/schema/
+│           ├── lookup.ts   # Dropdown lookup tables
+│           ├── assets.ts   # Main assets table
+│           ├── users.ts    # User authentication table
+│           └── settings.ts # App settings table
+├── scripts/
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+├── tsconfig.json
+└── package.json
 ```
+
+## Database Schema
+
+### Main Tables
+- **assets** - Server/VM inventory with all fields
+- **users** - Authentication with roles (admin, read_only, read_write)
+- **app_settings** - Key-value store for branding and visibility settings
+
+### Lookup Tables
+- **asset_types** - VM, Physical Server
+- **os_types** - Linux, Windows, ESXi
+- **os_versions** - Linked to os_types via parent_id
+- **departments** - IT, DevOps, Security, Application Team
+- **server_status** - Alive, Powered Off, Not Alive
+- **patching_schedule** - Weekly, Monthly, Quarterly
+- **patching_type** - Auto, Manual
+- **locations** - DC1, DC2, Azure, AWS, Branch Office
+
+## Application Features
+
+### Pages
+1. **Login/Register** - JWT auth, self-signup, two roles
+2. **Dashboard** - Stats widgets + Recharts (pie, bar, status charts)
+3. **Add Asset** - Full form with all fields including IDRAC, EOL, credentials
+4. **View Assets** - Searchable table with filters, pagination, CSV import, password toggle
+5. **Inventory Configuration** - Manage all dropdown values in tabbed interface
+6. **Settings > Branding** - Change app name and logo
+7. **Settings > DB Connectivity** - Test database connection with latency
+8. **Settings > Visibility** - Admin-only toggle control for page/feature visibility
+9. **User Management** - Admin-only user role management
+
+### User Roles
+- **admin** - Full access to everything
+- **read_write** - Can add/edit/delete assets
+- **read_only** - View only, no modifications
+
+## API Endpoints
+
+- `POST /api/auth/login` - Login with email/password
+- `POST /api/auth/register` - Self-signup
+- `GET /api/auth/me` - Current user
+- `GET/PUT/DELETE /api/auth/users/:id` - User management (admin)
+- `GET/POST /api/assets` - List/create assets
+- `PUT/DELETE /api/assets/:id` - Update/delete asset
+- `POST /api/assets/import` - CSV bulk import
+- `GET/POST /api/config/:table` - Manage dropdown values
+- `PUT/DELETE /api/config/:table/:id` - Edit/delete dropdown value
+- `GET /api/dashboard/summary` - Dashboard statistics
+- `GET/PUT /api/settings/branding` - App branding
+- `GET/PUT /api/settings/visibility` - Page visibility
+- `GET /api/settings/db-check` - Database connectivity check
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
-
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+- **Always typecheck from the root**: `pnpm run typecheck`
+- **`emitDeclarationOnly`** — only emit `.d.ts` files during typecheck
+- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array
 
 ## Root Scripts
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
+- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages
 - `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
-
-## Packages
-
-### `artifacts/api-server` (`@workspace/api-server`)
-
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
-
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
-
-### `lib/db` (`@workspace/db`)
-
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
-
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API types from OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push DB schema changes
