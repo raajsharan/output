@@ -10,15 +10,27 @@ export interface User {
   created_at?: string;
 }
 
+async function fetchCurrentUser(): Promise<User | null> {
+  const token = localStorage.getItem('auth_token');
+  if (!token) return null;
+  try {
+    return await apiFetch<User>('/api/auth/me');
+  } catch {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    return null;
+  }
+}
+
 export function useAuth() {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
 
   const userQuery = useQuery({
     queryKey: ['/api/auth/me'],
-    queryFn: () => apiFetch<User>('/api/auth/me'),
+    queryFn: fetchCurrentUser,
     retry: false,
-    staleTime: Infinity,
+    staleTime: 5 * 60 * 1000,
   });
 
   const loginMutation = useMutation({
@@ -58,10 +70,12 @@ export function useAuth() {
   });
 
   return {
-    user: userQuery.data,
+    user: userQuery.data ?? null,
     isLoading: userQuery.isLoading,
     login: loginMutation.mutateAsync,
+    loginError: loginMutation.error,
     register: registerMutation.mutateAsync,
+    registerError: registerMutation.error,
     logout: logoutMutation.mutateAsync,
   };
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, Redirect } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranding, useVisibility } from "@/hooks/use-settings";
 import { 
@@ -20,10 +20,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { setIsMobileMenuOpen(false); }, [location]);
 
   if (userLoading) return <div className="h-screen w-full flex items-center justify-center bg-background"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div></div>;
-  if (!user) {
-    window.location.href = '/login';
-    return <div className="h-screen w-full flex items-center justify-center bg-background"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div></div>;
-  }
+  if (!user) return <Redirect to="/login" />;
 
   const isAdmin = user.role === 'admin';
   const v = visibility || {
